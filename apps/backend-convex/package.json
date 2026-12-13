@@ -18,7 +18,7 @@
     "@simplewebauthn/server": "^13.3.0",
     "@memvella/domain-circle": "workspace:*",
     "better-auth": "1.5.3",
-    "convex": "^1.41.0",
+    "convex": "^1.48.0",
     "web-push": "^3.6.7"
   },
   "devDependencies": {
