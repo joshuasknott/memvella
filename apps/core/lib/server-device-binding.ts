@@ -1,3 +1,4 @@
+import { checkFixtureSecret } from "./fixtureSecret";
 import "server-only";
 
 import { createHmac, randomBytes } from "node:crypto";
@@ -27,11 +28,11 @@ function getBindingSecret() {
     getTrimmedEnvValue("MEMVELLA_AUTH_PEPPER") ??
     getTrimmedEnvValue("BETTER_AUTH_SECRET");
   if (configuredSecret) {
-    return configuredSecret;
+    return checkFixtureSecret(configuredSecret, process.env);
   }
 
   if (isLocalDevelopmentRuntime()) {
-    return "memvella-local-dev-pepper";
+    return checkFixtureSecret("memvella-local-dev-pepper", process.env);
   }
 
   throw new Error(

@@ -12,13 +12,13 @@
     "lint": "eslint convex"
   },
   "dependencies": {
-    "@convex-dev/better-auth": "^0.11.3",
+    "@convex-dev/better-auth": "^0.13.1",
     "@convex-dev/migrations": "^0.3.3",
     "@google/genai": "^1.46.0",
     "@simplewebauthn/server": "^13.3.0",
     "@memvella/domain-circle": "workspace:*",
-    "better-auth": "1.5.3",
-    "convex": "^1.41.0",
+    "better-auth": "1.7.30",
+    "convex": "^1.51.2",
     "web-push": "^3.6.7"
   },
   "devDependencies": {
@@ -28,6 +28,6 @@
     "convex-test": "^0.0.36",
     "eslint": "^9",
     "typescript": "^5",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.6"
   }
 }

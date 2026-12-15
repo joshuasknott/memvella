@@ -15,6 +15,6 @@
     "@memvella/config-typescript": "workspace:*",
     "eslint": "^9",
     "typescript": "^5",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.6"
   }
 }

@@ -32,5 +32,12 @@
     "node": ">=20",
     "pnpm": ">=9"
   },
+  "pnpm": {
+    "overrides": {
+      "cross-spawn@>=7 <7.1.1": "7.1.1",
+      "protobufjs@>=7 <7.6.6": "7.6.6",
+      "tinypool@<2.1.2": "2.1.2"
+    }
+  },
   "packageManager": "pnpm@9.0.0"
 }

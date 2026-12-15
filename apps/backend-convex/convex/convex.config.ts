@@ -16,6 +16,8 @@ const app = defineApp({
     MEMVELLA_TEST_MODE: v.optional(v.string()),
     MEMVELLA_TEST_AUTH_TOKEN: v.optional(v.string()),
     GEMINI_API_KEY: v.optional(v.string()),
+    VOICE_DAILY_TOKENS: v.optional(v.string()),
+    INSIGHT_DAILY_CALLS: v.optional(v.string()),
     NEXT_PUBLIC_MEMVELLA_WEB_PUSH_PUBLIC_KEY: v.optional(v.string()),
     MEMVELLA_WEB_PUSH_PRIVATE_KEY: v.optional(v.string()),
     MEMVELLA_WEB_PUSH_SUBJECT: v.optional(v.string()),

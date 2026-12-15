@@ -1,3 +1,4 @@
+import { checkFixtureSecret } from "./fixtureSecret";
 type AuthEnv = Record<string, string | undefined>;
 
 function readNonBlankEnv(env: AuthEnv, name: string) {
@@ -26,7 +27,7 @@ export function resolveBetterAuthSecret(env: AuthEnv = process.env) {
     throw new Error("Better Auth secret is not configured. Set BETTER_AUTH_SECRET.");
   }
 
-  return value;
+  return checkFixtureSecret(value, env);
 }
 
 export function resolveTrustedOriginsEnv(env: AuthEnv = process.env) {

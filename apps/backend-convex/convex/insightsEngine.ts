@@ -80,7 +80,7 @@ function getAiClient() {
     );
   }
 
-  return new GoogleGenAI({ apiKey });
+  return new GoogleGenAI({ apiKey, httpOptions: { retryOptions: { attempts: 1 }, timeout: 30_000 } });
 }
 
 function stripCodeFence(rawText: string) {
@@ -228,6 +228,7 @@ async function generateInsightsForCircle(
       systemInstruction: SYSTEM_PROMPT,
       responseMimeType: "application/json",
       temperature: 0.2,
+      maxOutputTokens: 4096,
     },
   });
 
@@ -274,12 +275,25 @@ export const processPendingInsights = internalAction({
       grouped.set(key, existing);
     }
 
+    const daily = process.env.INSIGHT_DAILY_CALLS ?? "24";
+    if (!/^\d{1,4}$/.test(daily) || Number(daily) === 0) {
+      return { circlesProcessed: 0, interactionsProcessed: 0, insightsCreated: 0 };
+    }
     const ai = getAiClient();
     let circlesProcessed = 0;
     let interactionsProcessed = 0;
     let insightsCreated = 0;
 
     for (const { circleId, interactions } of grouped.values()) {
+      const reservation = await ctx.runMutation(internal.rateLimits.consumeRateLimit, {
+        scopeKey: "project",
+        actionKey: "insightGeneration",
+        maxHits: Number(daily),
+        windowMs: 86_400_000,
+        blockDurationMs: 60_000,
+      });
+      // Leave the rest pending so the next scheduled run can pick it up.
+      if (!reservation.allowed) break;
       const insights = await generateInsightsForCircle(ai, interactions);
       await ctx.runMutation(internal.insights.storeAiInsightsBatch, {
         circleId,

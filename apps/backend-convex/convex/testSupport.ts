@@ -1,3 +1,4 @@
+import { checkFixtureSecret } from "./fixtureSecret";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { mutation, query, type MutationCtx } from "./_generated/server";
@@ -86,11 +87,11 @@ function isProductionRuntime() {
 function getExpectedTestAuthToken() {
   const configuredToken = process.env.MEMVELLA_TEST_AUTH_TOKEN?.trim();
   if (configuredToken && configuredToken.length > 0) {
-    return configuredToken;
+    return checkFixtureSecret(configuredToken, process.env);
   }
 
   if (isLocalOrTestRuntime()) {
-    return "memvella-local-test-token";
+    return checkFixtureSecret("memvella-local-test-token", process.env);
   }
 
   throw new Error(

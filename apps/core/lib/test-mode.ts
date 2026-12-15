@@ -1,3 +1,4 @@
+import { checkFixtureSecret } from "./fixtureSecret";
 export const MEMVELLA_TEST_MODE_ENABLED =
   process.env.MEMVELLA_TEST_MODE === "1";
 
@@ -36,11 +37,11 @@ function isLocalDevelopmentRuntime() {
 export function getMemvellaTestAuthToken() {
   const configuredToken = process.env.MEMVELLA_TEST_AUTH_TOKEN?.trim();
   if (configuredToken && configuredToken.length > 0) {
-    return configuredToken;
+    return checkFixtureSecret(configuredToken, process.env);
   }
 
   if (isLocalDevelopmentRuntime()) {
-    return "memvella-local-test-token";
+    return checkFixtureSecret("memvella-local-test-token", process.env);
   }
 
   throw new Error(

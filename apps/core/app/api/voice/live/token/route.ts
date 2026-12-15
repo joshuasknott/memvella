@@ -37,6 +37,17 @@ export async function POST(request: NextRequest) {
     }
 
     const convex = createConvexHttpClient();
+    const apiKey = getGeminiApiKey();
+    const reserved = await convex.mutation(api.liveVoice.reserveVoiceToken, {
+      sessionToken: body.sessionToken,
+      deviceFingerprint: body.deviceFingerprint,
+    });
+    if (!reserved) {
+      return NextResponse.json(
+        { error: "Voice is temporarily unavailable. Please try again later." },
+        { status: 429, headers: { "Cache-Control": "no-store" } },
+      );
+    }
     const bootstrap = await convex.query(api.liveVoice.getAssistedLiveBootstrap, {
       sessionToken: body.sessionToken,
       deviceFingerprint: body.deviceFingerprint,
@@ -44,7 +55,8 @@ export async function POST(request: NextRequest) {
 
     const model = process.env.GEMINI_LIVE_MODEL ?? DEFAULT_GEMINI_LIVE_MODEL;
     const ai = new GoogleGenAI({
-      apiKey: getGeminiApiKey(),
+      apiKey,
+      httpOptions: { retryOptions: { attempts: 1 }, timeout: 15_000 },
       apiVersion: "v1alpha",
     });
     const token = await ai.authTokens.create({
@@ -78,8 +90,8 @@ export async function POST(request: NextRequest) {
         },
       },
     );
-  } catch (error) {
-    console.error("Live token bootstrap failed:", error);
+  } catch {
+    console.error("Live token bootstrap failed");
     return NextResponse.json(
       { error: "Unable to start the live voice session." },
       { status: 500 },

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   hashCircleInviteCode,
   isAllowedPushEndpoint,
@@ -12,6 +12,7 @@ const originalPepper = process.env.MEMVELLA_AUTH_PEPPER;
 const originalBetterAuthSecret = process.env.BETTER_AUTH_SECRET;
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   env.NODE_ENV = originalNodeEnv;
 
   if (originalConvexDeployment === undefined) {
@@ -36,6 +37,7 @@ afterEach(() => {
 describe("convex security secret behavior", () => {
   it("uses local fallback when secrets are missing in development", async () => {
     env.NODE_ENV = "development";
+    vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
     delete process.env.CONVEX_DEPLOYMENT;
     delete process.env.MEMVELLA_AUTH_PEPPER;
     delete process.env.BETTER_AUTH_SECRET;

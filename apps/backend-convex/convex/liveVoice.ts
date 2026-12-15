@@ -13,6 +13,49 @@ const LIVE_VOICE_MAX_HITS = 30;
 const LIVE_VOICE_WINDOW_MS = 5 * 60 * 1000;
 const LIVE_VOICE_BLOCK_MS = 10 * 60 * 1000;
 
+// Reserve before token issuance. The existing bootstrap remains read-only for old clients.
+// All three windows are checked in the same transaction before any write.
+export const reserveVoiceToken = mutation({
+  args: { sessionToken: v.string(), deviceFingerprint: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, args): Promise<boolean> => {
+    const session: ResolvedSeniorSession = await ctx.runQuery(
+      internal.seniorAccess.resolveSeniorSession,
+      { ...args, expectedSessionType: "assisted_device" },
+    );
+    const now = Date.now();
+    const day = 86_400_000;
+    const cap = process.env.VOICE_DAILY_TOKENS ?? "48";
+    if (!/^\d{1,4}$/.test(cap) || Number(cap) === 0) return false;
+    const windows: [string, number, number][] = [
+      ["session:" + session.sessionId, 60_000, 2],
+      ["account:" + (session.circleId ?? session.seniorProfileId), day, 12],
+      ["project", day, Number(cap)],
+    ];
+    const writes = [];
+    for (const [scopeKey, duration, limit] of windows) {
+      const actionKey = "issueVoiceToken";
+      const row = await ctx.db.query("rateLimitWindows")
+        .withIndex("by_scopeKey_and_actionKey", q =>
+          q.eq("scopeKey", scopeKey).eq("actionKey", actionKey))
+        .unique();
+      const active = row && now - row.windowStart < duration;
+      const hits = active ? row.hits : 0;
+      if (hits >= limit) return false;
+      const next = {
+        scopeKey, actionKey, updatedAt: now, hits: hits + 1,
+        windowStart: active ? row.windowStart : now, blockedUntil: null,
+      };
+      writes.push({ id: row?._id, next });
+    }
+    for (const { id, next } of writes) {
+      if (id) await ctx.db.patch(id, next);
+      else await ctx.db.insert("rateLimitWindows", next);
+    }
+    return true;
+  },
+});
+
 export const getAssistedLiveBootstrap = query({
   args: {
     sessionToken: v.string(),

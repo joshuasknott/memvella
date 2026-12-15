@@ -1,3 +1,4 @@
+import { checkFixtureSecret } from "./fixtureSecret";
 import type { Id } from "./_generated/dataModel";
 
 const textEncoder = new TextEncoder();
@@ -32,11 +33,11 @@ function getSecurityPepper() {
     getTrimmedEnvValue("MEMVELLA_AUTH_PEPPER") ??
     getTrimmedEnvValue("BETTER_AUTH_SECRET");
   if (configuredPepper) {
-    return configuredPepper;
+    return checkFixtureSecret(configuredPepper, process.env);
   }
 
   if (isLocalDevelopmentRuntime()) {
-    return "memvella-local-dev-pepper";
+    return checkFixtureSecret("memvella-local-dev-pepper", process.env);
   }
 
   throw new Error(
