@@ -1,8 +1,10 @@
-# Memvella
+# ![Memvella — A family memory companion](.github/readme-cover.svg)
 
-Memvella keeps familiar memories, gentle routines, and a friendly voice close to older people and their families.
+A family can collect a familiar voice, a photograph and the story behind it in one place. Memvella brings those memories and daily routines to a companion tablet.
 
-This PNPM/Turbo monorepo contains the family app, companion tablet experience, Convex backend, and marketing site.
+This pnpm and Turbo workspace contains the family app, the tablet experience, the Convex backend and the marketing site.
+
+[Workspace](#workspace) · [Getting Started](#getting-started) · [Documentation](#documentation) · [Security](#security)
 
 ## Workspace
 
