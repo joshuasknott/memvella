@@ -17,7 +17,7 @@
     "@google/genai": "^1.46.0",
     "@simplewebauthn/server": "^13.3.0",
     "@memvella/domain-circle": "workspace:*",
-    "better-auth": "1.5.3",
+    "better-auth": "1.7.16",
     "convex": "^1.41.0",
     "web-push": "^3.6.7"
   },
