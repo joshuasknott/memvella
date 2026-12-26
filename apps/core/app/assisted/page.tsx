@@ -352,7 +352,12 @@ export default function AssistedHomePage() {
         </details>
       </section>
       <section className="companion-gallery" aria-label="Your memories">
-        <MemoryGallery gallery={dashboard.gallery} />
+        <MemoryGallery
+          gallery={dashboard.gallery}
+          tablet={deviceFingerprint && !isVoiceModalOpen
+            ? { sessionToken: sessionState.sessionToken, deviceFingerprint }
+            : null}
+        />
       </section>
 
       <VoiceModal
