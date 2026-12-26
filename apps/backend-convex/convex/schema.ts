@@ -98,6 +98,11 @@ export default defineSchema({
     .index("by_sessionTokenHash", ["sessionTokenHash"])
     .index("by_seniorProfileId", ["seniorProfileId"])
     .index("by_circleId", ["circleId"])
+    .index("by_seniorProfileId_and_revokedAt_and_idleExpiresAt", [
+      "seniorProfileId",
+      "revokedAt",
+      "idleExpiresAt",
+    ])
     .index("by_seniorProfileId_and_revokedAt_and_sessionType", [
       "seniorProfileId",
       "revokedAt",

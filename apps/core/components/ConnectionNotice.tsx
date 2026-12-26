@@ -15,18 +15,22 @@ function subscribeToNetworkChanges(onChange: () => void) {
 const getNetworkStatus = () => navigator.onLine;
 const getServerNetworkStatus = () => true;
 
-export default function ConnectionNotice({
-  companion = false,
-}: {
-  companion?: boolean;
-}) {
-  const { isWebSocketConnected } = useConvexConnectionState();
+export function useConnectionStatus() {
+  const { isWebSocketConnected, connectionCount } = useConvexConnectionState();
   const isOnline = useSyncExternalStore(
     subscribeToNetworkChanges,
     getNetworkStatus,
     getServerNetworkStatus,
   );
-  const isConnected = isOnline && isWebSocketConnected;
+  return { isConnected: isOnline && isWebSocketConnected, connectionCount };
+}
+
+export default function ConnectionNotice({
+  companion = false,
+}: {
+  companion?: boolean;
+}) {
+  const { isConnected } = useConnectionStatus();
   const [showNotice, setShowNotice] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(
