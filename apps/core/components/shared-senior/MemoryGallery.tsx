@@ -1,11 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useConvex } from "convex/react";
 import { api } from "@memvella/backend";
 import type { FunctionReturnType } from "convex/server";
-import { playStory } from "@/lib/story-playback";
+import { offlineStoryMessage, playStory } from "@/lib/story-playback";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
 type Dashboard = Extract<
@@ -23,19 +23,37 @@ function StoryPlayer({
 }) {
   const convex = useConvex();
   const controller = useRef<AbortController | null>(null);
-  const [playing, setPlaying] = useState(false);
+  const [activeTablet, setActiveTablet] = useState<Tablet | null>(null);
+  const playing =
+    activeTablet?.sessionToken === tablet.sessionToken &&
+    activeTablet.deviceFingerprint === tablet.deviceFingerprint;
   const [error, setError] = useState<string>();
 
-  useEffect(() => () => controller.current?.abort(), []);
+  useLayoutEffect(() => {
+    function onOffline() {
+      if (!controller.current) return;
+      controller.current.abort();
+      controller.current = null;
+      setActiveTablet(null);
+      setError(offlineStoryMessage);
+    }
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      controller.current?.abort();
+      controller.current = null;
+    };
+  }, [tablet.sessionToken, tablet.deviceFingerprint]);
 
   function togglePlayback() {
-    if (playing) {
-      controller.current?.abort();
-      setPlaying(false);
+    if (controller.current) {
+      controller.current.abort();
+      controller.current = null;
+      setActiveTablet(null);
       return;
     }
     controller.current = new AbortController();
-    setPlaying(true);
+    setActiveTablet(tablet);
     setError(undefined);
     void playStory(
       () =>
@@ -45,7 +63,8 @@ function StoryPlayer({
         }),
       controller.current.signal,
       (message) => {
-        setPlaying(false);
+        controller.current = null;
+        setActiveTablet(null);
         setError(message);
       },
     );
