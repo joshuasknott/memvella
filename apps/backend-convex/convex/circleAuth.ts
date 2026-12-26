@@ -179,6 +179,13 @@ async function resolveCircleAuthContext(
     return null;
   }
 
+  // Invite redemption stores a Workspace membership without a profile link.
+  // Resolve it for existing and new Supporters within their own Workspace.
+  if (membership.role === "member" && !membership.seniorProfileId) {
+    const profile = await getSeniorProfileByMode(ctx, circle._id, "assisted");
+    if (profile) membership = { ...membership, seniorProfileId: profile._id };
+  }
+
   return {
     authIdentityToken,
     membership,
