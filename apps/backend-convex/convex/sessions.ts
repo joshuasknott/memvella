@@ -29,23 +29,32 @@ export const listAssistedDeviceSessions = query({
     }
 
     const now = Date.now();
-    const sessions = await ctx.db
+    const candidates = ctx.db
       .query("seniorAccessSessions")
-      .withIndex("by_seniorProfileId_and_revokedAt_and_sessionType", (query) =>
-        query
-          .eq("seniorProfileId", assistedSenior._id)
-          .eq("revokedAt", null)
-          .eq("sessionType", "assisted_device"),
-      )
-      .take(50);
+      .withIndex(
+        "by_seniorProfileId_and_revokedAt_and_idleExpiresAt",
+        (query) =>
+          query
+            .eq("seniorProfileId", assistedSenior._id)
+            .eq("revokedAt", null)
+            .gt("idleExpiresAt", now),
+      );
 
+    // Pairing normally replaces the previous session. Legacy tablets may
+    // overlap, and idle expiry is capped at hard expiry, not ordered by use.
+    const sessions = [];
+    for await (const session of candidates) {
+      if (
+        session.sessionType === "assisted_device" &&
+        session.circleId === membership.circleId &&
+        session.expiresAt > now
+      ) {
+        sessions.push(session);
+      }
+    }
     return sessions
-      .filter(
-        (session) =>
-          session.expiresAt > now &&
-          session.idleExpiresAt > now,
-      )
       .sort((left, right) => right.lastValidatedAt - left.lastValidatedAt)
+      .slice(0, 50)
       .map((session) => ({
         id: session._id,
         issuedAt: session.issuedAt,
