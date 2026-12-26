@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
+import { useConnectionStatus } from "@/components/ConnectionNotice";
 import { api } from "@memvella/backend";
 import {
   getDeviceFingerprint,
@@ -72,10 +73,21 @@ export function useSeniorDashboardSession(experience: SeniorExperience) {
       : "skip",
   );
 
+  // A reconnect can briefly replay the old dashboard. Only reveal its
+  // memories after a heartbeat succeeds on this specific connection.
+  const { isConnected, connectionCount } = useConnectionStatus();
+  const sessionToken = sessionState?.sessionToken;
+  const connection = useMemo(
+    () =>
+      isConnected && sessionToken && deviceFingerprint
+        ? { connectionCount, sessionToken, deviceFingerprint }
+        : null,
+    [isConnected, connectionCount, sessionToken, deviceFingerprint],
+  );
+  const [verified, setVerified] = useState<typeof connection>(null);
+
   useEffect(() => {
-    if (!sessionState?.sessionToken || !deviceFingerprint) {
-      return;
-    }
+    if (!connection) return;
 
     let active = true;
     let inFlight = false;
@@ -83,40 +95,39 @@ export function useSeniorDashboardSession(experience: SeniorExperience) {
       if (inFlight) return;
       inFlight = true;
       void keepSessionAlive({
-        sessionToken: sessionState.sessionToken,
-        deviceFingerprint,
+        sessionToken: connection.sessionToken,
+        deviceFingerprint: connection.deviceFingerprint,
       })
         .then((result) => {
-          if (active && result.status !== "active") {
-            clearSession();
-          }
+          if (!active) return;
+          if (result.status === "active") setVerified(connection);
+          else clearSession();
         })
         .catch(() => {
-          // A temporary service failure is not a revocation. Retry without losing pairing.
+          // Keep the pairing for retry, but hide stories until confirmed.
+          if (active) setVerified(null);
         })
         .finally(() => {
           inFlight = false;
         });
     };
+    refresh();
     const intervalId = window.setInterval(refresh, 2 * 60 * 1000);
-    window.addEventListener("online", refresh);
 
     return () => {
       active = false;
       window.clearInterval(intervalId);
-      window.removeEventListener("online", refresh);
     };
-  }, [
-    clearSession,
-    deviceFingerprint,
-    keepSessionAlive,
-    sessionState?.sessionToken,
-  ]);
+  }, [clearSession, connection, keepSessionAlive]);
 
   return {
     deviceFingerprint,
     sessionState,
     dashboard,
+    gallery:
+      connection && verified === connection && dashboard?.status === "active"
+        ? dashboard.gallery
+        : undefined,
     isPreparing,
     preparationError,
     clearSession,
