@@ -103,7 +103,7 @@ export default function AssistedHomePage() {
   const [manualTurns, setManualTurns] = useState(false);
   const [activeCheckInId, setActiveCheckInId] =
     useState<Id<"routineCheckIns"> | null>(null);
-  const { dashboard, deviceFingerprint, sessionState, clearSession, isPreparing, preparationError, reloadSession } =
+  const { dashboard, gallery, deviceFingerprint, sessionState, clearSession, isPreparing, preparationError, reloadSession } =
     useSeniorDashboardSession("assisted");
   const logAssistedLiveTurn = useMutation(api.liveVoice.logAssistedLiveTurn);
   const markRoutineCheckInPrompted = useMutation(
@@ -353,7 +353,7 @@ export default function AssistedHomePage() {
       </section>
       <section className="companion-gallery" aria-label="Your memories">
         <MemoryGallery
-          gallery={dashboard.gallery}
+          gallery={gallery}
           tablet={deviceFingerprint && !isVoiceModalOpen
             ? { sessionToken: sessionState.sessionToken, deviceFingerprint }
             : null}
