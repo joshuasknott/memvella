@@ -64,19 +64,17 @@ async function revokeOutstandingPins(
   seniorProfileId: Id<"seniorProfiles">,
   reasonTimestamp: number,
 ) {
-  const existingPins = await ctx.db
+  const outstanding = ctx.db
     .query("assistedDevicePins")
-    .withIndex("by_seniorProfileId", (query) =>
-      query.eq("seniorProfileId", seniorProfileId),
-    )
-    .take(50);
+    .withIndex("by_seniorProfileId_and_revokedAt_and_consumedAt", (query) =>
+      query
+        .eq("seniorProfileId", seniorProfileId)
+        .eq("revokedAt", null)
+        .eq("consumedAt", null),
+    );
 
-  for (const pin of existingPins) {
-    if (pin.revokedAt === null && pin.consumedAt === null) {
-      await ctx.db.patch(pin._id, {
-        revokedAt: reasonTimestamp,
-      });
-    }
+  for await (const pin of outstanding) {
+    await ctx.db.patch(pin._id, { revokedAt: reasonTimestamp });
   }
 }
 

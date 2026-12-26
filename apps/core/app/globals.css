@@ -1077,7 +1077,7 @@
   gap: 16px;
   margin-top: 24px;
 }
-.companion-memory nav button {
+.companion-memory button {
   color: var(--color-family-accent);
   min-height: 72px;
   padding: 16px 24px;

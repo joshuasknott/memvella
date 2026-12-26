@@ -63,6 +63,7 @@ The shipped Supporter flow is:
 
 Additional current behavior:
 
+- When an invited Supporter has no direct senior profile link, the backend looks up the assisted profile in their own Workspace. This grants no owner capabilities.
 - The pending invite preview is kept in session storage during the auth step.
 - Invite preview is intentionally available before authentication and is protected by server-side request-scoped and code-scoped rate limits.
 - If a signed-in account cannot redeem the invite, the UI offers sign-out and retry with a different account.
@@ -80,7 +81,8 @@ Rules:
 - The companion tablet submits that code plus its device fingerprint.
 - Convex validates the pairing and mints an `assisted_device` senior access session bound to the device fingerprint.
 - Workspace owners can revoke individual tablet sessions or all tablet access.
-- Revocation and re-pairing are explicit.
+- Revocation and re-pairing are explicit. Revoking all tablet access also invalidates unused codes.
+- Play story requests the full story or transcript for the paired profile after checking the session and device. The tablet uses an installed local voice and stops playback when it receives a revoked session state.
 
 ## Identity Model
 

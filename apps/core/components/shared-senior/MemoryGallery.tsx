@@ -1,21 +1,92 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useConvex } from "convex/react";
+import { api } from "@memvella/backend";
+import type { FunctionReturnType } from "convex/server";
+import { offlineStoryMessage, playStory } from "@/lib/story-playback";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
-interface MemoryItem {
-  id: string;
-  mediaUrl: string;
-  mediaAssetType: "image" | "video";
-  caption: string;
-  excerpt: string;
-  date: string | null;
-  dateLabel: string;
-  recordType: "text" | "media" | "audio" | "voice";
+type Dashboard = Extract<
+  FunctionReturnType<typeof api.seniorAccess.getSeniorDashboard>,
+  { status: "active" }
+>;
+type Tablet = { sessionToken: string; deviceFingerprint: string };
+
+function StoryPlayer({
+  tablet,
+  memoryRecordId,
+}: {
+  tablet: Tablet;
+  memoryRecordId: Dashboard["gallery"][number]["id"];
+}) {
+  const convex = useConvex();
+  const controller = useRef<AbortController | null>(null);
+  const [activeTablet, setActiveTablet] = useState<Tablet | null>(null);
+  const playing =
+    activeTablet?.sessionToken === tablet.sessionToken &&
+    activeTablet.deviceFingerprint === tablet.deviceFingerprint;
+  const [error, setError] = useState<string>();
+
+  useLayoutEffect(() => {
+    function onOffline() {
+      if (!controller.current) return;
+      controller.current.abort();
+      controller.current = null;
+      setActiveTablet(null);
+      setError(offlineStoryMessage);
+    }
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      controller.current?.abort();
+      controller.current = null;
+    };
+  }, [tablet.sessionToken, tablet.deviceFingerprint]);
+
+  function togglePlayback() {
+    if (controller.current) {
+      controller.current.abort();
+      controller.current = null;
+      setActiveTablet(null);
+      return;
+    }
+    controller.current = new AbortController();
+    setActiveTablet(tablet);
+    setError(undefined);
+    void playStory(
+      () =>
+        convex.query(api.seniorAccess.getTabletStory, {
+          ...tablet,
+          memoryRecordId,
+        }),
+      controller.current.signal,
+      (message) => {
+        controller.current = null;
+        setActiveTablet(null);
+        setError(message);
+      },
+    );
+  }
+
+  return (
+    <>
+      <button type="button" className="mt-4" onClick={togglePlayback}>
+        {playing ? "Stop reading" : "Play story"}
+      </button>
+      {error && <p role="status">{error}</p>}
+    </>
+  );
 }
 
-export function MemoryGallery({ gallery }: { gallery?: MemoryItem[] }) {
+export function MemoryGallery({
+  gallery,
+  tablet,
+}: {
+  gallery?: Dashboard["gallery"];
+  tablet: Tablet | null;
+}) {
   const [index, setIndex] = useState(0);
   if (!gallery)
     return (
@@ -35,32 +106,41 @@ export function MemoryGallery({ gallery }: { gallery?: MemoryItem[] }) {
   return (
     <div className="companion-memory">
       <figure>
-        <div className="companion-memory-image">
-          {item.mediaAssetType === "video" ? (
-            <video
-              key={item.id}
-              src={item.mediaUrl}
-              controls
-              playsInline
-              preload="metadata"
-              aria-label={item.caption}
-            />
-          ) : (
-            <Image
-              src={item.mediaUrl}
-              loading="eager"
-              alt={item.caption}
-              fill
-              sizes="(min-width: 900px) 55vw, 90vw"
-              unoptimized
-              className="object-contain"
-            />
-          )}
-        </div>
+        {item.mediaUrl && (
+          <div className="companion-memory-image">
+            {item.mediaAssetType === "video" ? (
+              <video
+                key={item.id}
+                src={item.mediaUrl}
+                controls
+                playsInline
+                preload="metadata"
+                aria-label={item.caption}
+              />
+            ) : (
+              <Image
+                src={item.mediaUrl}
+                loading="eager"
+                alt={item.caption}
+                fill
+                sizes="(min-width: 900px) 55vw, 90vw"
+                unoptimized
+                className="object-contain"
+              />
+            )}
+          </div>
+        )}
         <figcaption aria-live="polite">
           <h2>{item.caption}</h2>
           <p>{item.excerpt}</p>
           {item.date ? <span>{item.dateLabel}</span> : null}
+          {item.hasStory && tablet && (
+            <StoryPlayer
+              key={item.id}
+              tablet={tablet}
+              memoryRecordId={item.id}
+            />
+          )}
         </figcaption>
       </figure>
       {gallery.length > 1 ? (
