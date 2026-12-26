@@ -57,6 +57,11 @@ export default defineSchema({
     failedAttempts: v.number(),
     maxAttempts: v.number(),
   })
+    .index("by_seniorProfileId_and_revokedAt_and_consumedAt", [
+      "seniorProfileId",
+      "revokedAt",
+      "consumedAt",
+    ])
     .index("by_pinHash", ["pinHash"])
     .index("by_circleId", ["circleId"])
     .index("by_seniorProfileId", ["seniorProfileId"]),
@@ -93,6 +98,11 @@ export default defineSchema({
     .index("by_sessionTokenHash", ["sessionTokenHash"])
     .index("by_seniorProfileId", ["seniorProfileId"])
     .index("by_circleId", ["circleId"])
+    .index("by_seniorProfileId_and_revokedAt_and_sessionType", [
+      "seniorProfileId",
+      "revokedAt",
+      "sessionType",
+    ])
     .index("by_seniorProfileId_and_sessionType", [
       "seniorProfileId",
       "sessionType",

@@ -12,18 +12,18 @@
     "lint": "eslint convex"
   },
   "dependencies": {
-    "@convex-dev/better-auth": "^0.11.3",
+    "@convex-dev/better-auth": "0.13.1",
     "@convex-dev/migrations": "^0.3.3",
     "@google/genai": "^1.46.0",
-    "@simplewebauthn/server": "^13.3.0",
     "@memvella/domain-circle": "workspace:*",
-    "better-auth": "1.5.3",
-    "convex": "^1.41.0",
+    "@simplewebauthn/server": "^13.3.0",
+    "better-auth": "1.7.32",
+    "convex": "^1.52.0",
     "web-push": "^3.6.7"
   },
   "devDependencies": {
-    "@memvella/config-eslint": "workspace:*",
     "@edge-runtime/vm": "^5",
+    "@memvella/config-eslint": "workspace:*",
     "@types/web-push": "^3.6.4",
     "convex-test": "^0.0.36",
     "eslint": "^9",

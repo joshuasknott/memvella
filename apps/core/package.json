@@ -11,7 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@convex-dev/better-auth": "^0.11.3",
+    "@convex-dev/better-auth": "0.13.1",
     "@google/genai": "^1.46.0",
     "@memvella/backend": "workspace:*",
     "@memvella/domain-circle": "workspace:*",
@@ -19,10 +19,10 @@
     "@radix-ui/react-slot": "^1.1.1",
     "@simplewebauthn/browser": "^13.3.0",
     "@simplewebauthn/server": "^13.3.0",
-    "better-auth": "1.5.3",
+    "better-auth": "1.7.32",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "convex": "^1.41.0",
+    "convex": "^1.52.0",
     "lucide-react": "^1.7.0",
     "next": "16.2.1",
     "react": "19.2.4",

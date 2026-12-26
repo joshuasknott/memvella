@@ -277,25 +277,20 @@ export async function revokeSeniorSessionsForProfile(
     reason: string;
   },
 ) {
-  const sessions = await ctx.db
+  const sessions = ctx.db
     .query("seniorAccessSessions")
-    .withIndex("by_seniorProfileId", (query) =>
-      query.eq("seniorProfileId", args.seniorProfileId),
-    )
-    .take(50);
+    .withIndex("by_seniorProfileId_and_revokedAt_and_sessionType", (query) =>
+      query.eq("seniorProfileId", args.seniorProfileId).eq("revokedAt", null),
+    );
 
   const revokedAt = Date.now();
-  for (const session of sessions) {
-    if (
-      session.revokedAt === null &&
-      (!args.sessionType || session.sessionType === args.sessionType)
-    ) {
-      await ctx.db.patch(session._id, {
-        revokedAt,
-        revokedReason: args.reason,
-      });
-    }
+  let revokedCount = 0;
+  for await (const session of sessions) {
+    if (args.sessionType && session.sessionType !== args.sessionType) continue;
+    await ctx.db.patch(session._id, { revokedAt, revokedReason: args.reason });
+    revokedCount++;
   }
+  return revokedCount;
 }
 
 export async function buildSeniorDashboard(
@@ -303,9 +298,10 @@ export async function buildSeniorDashboard(
   seniorProfileId: Id<"seniorProfiles">,
 ) {
   type GalleryItem = {
-    id: string;
-    mediaUrl: string;
-    mediaAssetType: "image" | "video";
+    id: Id<"memoryRecords">;
+    hasStory: boolean;
+    mediaUrl: string | null;
+    mediaAssetType: "image" | "video" | null;
     caption: string;
     excerpt: string;
     date: string | null;
@@ -349,24 +345,23 @@ export async function buildSeniorDashboard(
           )
           .take(1);
 
-        if (
-          !asset ||
-          (asset.assetType !== "image" && asset.assetType !== "video")
-        ) {
-          return null;
-        }
-
-        const mediaUrl = asset.storageId
-          ? await ctx.storage.getUrl(asset.storageId)
-          : asset.externalUrl;
-        if (!mediaUrl) {
-          return null;
-        }
+        const hasStory = Boolean(record.story?.trim() || record.transcript?.trim());
+        const mediaAssetType =
+          asset?.assetType === "image" || asset?.assetType === "video"
+            ? asset.assetType
+            : null;
+        const mediaUrl = !mediaAssetType
+          ? null
+          : asset.storageId
+            ? await ctx.storage.getUrl(asset.storageId)
+            : asset.externalUrl;
+        if (!mediaUrl && !hasStory) return null;
 
         return {
           id: record._id,
+          hasStory,
           mediaUrl,
-          mediaAssetType: asset.assetType,
+          mediaAssetType,
           caption: record.title,
           excerpt: summarizeMemory(record),
           date: record.memoryDate,

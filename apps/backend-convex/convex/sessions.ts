@@ -31,9 +31,10 @@ export const listAssistedDeviceSessions = query({
     const now = Date.now();
     const sessions = await ctx.db
       .query("seniorAccessSessions")
-      .withIndex("by_seniorProfileId_and_sessionType", (query) =>
+      .withIndex("by_seniorProfileId_and_revokedAt_and_sessionType", (query) =>
         query
           .eq("seniorProfileId", assistedSenior._id)
+          .eq("revokedAt", null)
           .eq("sessionType", "assisted_device"),
       )
       .take(50);
@@ -41,7 +42,6 @@ export const listAssistedDeviceSessions = query({
     return sessions
       .filter(
         (session) =>
-          session.revokedAt === null &&
           session.expiresAt > now &&
           session.idleExpiresAt > now,
       )
@@ -106,22 +106,12 @@ export const revokeAllAssistedDeviceSessions = mutation({
       return { revokedCount: 0 };
     }
 
-    const sessions = await ctx.db
-      .query("seniorAccessSessions")
-      .withIndex("by_seniorProfileId_and_sessionType", (query) =>
-        query
-          .eq("seniorProfileId", assistedSenior._id)
-          .eq("sessionType", "assisted_device"),
-      )
-      .take(50);
-
-    const activeSessions = sessions.filter((session) => session.revokedAt === null);
-    await revokeSeniorSessionsForProfile(ctx, {
+    const revokedCount = await revokeSeniorSessionsForProfile(ctx, {
       seniorProfileId: assistedSenior._id,
       sessionType: "assisted_device",
       reason: "organiser_revoked_all_device_sessions",
     });
 
-    return { revokedCount: activeSessions.length };
+    return { revokedCount };
   },
 });

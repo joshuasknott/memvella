@@ -111,3 +111,23 @@ export const keepSessionAlive = mutation({
   },
 });
 
+
+// Fetch one full story on demand. Gallery excerpts are intentionally truncated.
+export const getTabletStory = query({
+  args: {
+    sessionToken: v.string(),
+    deviceFingerprint: v.string(),
+    memoryRecordId: v.id("memoryRecords"),
+  },
+  handler: async (ctx, args) => {
+    const validation = await validateSeniorSession(ctx, {
+      ...args,
+      expectedSessionType: "assisted_device",
+    });
+    if (validation.status !== "active") return null;
+
+    const record = await ctx.db.get(args.memoryRecordId);
+    if (record?.seniorProfileId !== validation.seniorProfile._id) return null;
+    return record.story?.trim() || record.transcript?.trim() || null;
+  },
+});
